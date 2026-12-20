@@ -1,0 +1,60 @@
+import os
+import subprocess
+
+
+def render_reel():
+    # GitHub Actions থেকে inputs নেওয়া
+    day = os.getenv("INPUT_DAY", "1")
+    date_str = os.getenv("INPUT_DATE", "20 DEC 2026")
+    prev_total = int(os.getenv("INPUT_PREV_TOTAL", "0"))
+    referral_name = os.getenv("INPUT_REFERRAL_NAME", "")
+    today_amt = int(os.getenv("INPUT_TODAY", "0"))
+    target = int(os.getenv("INPUT_TARGET", "15000"))
+
+    new_total = prev_total + today_amt
+
+    print(f"Rendering Day {day} Reel...")
+
+    # Overlay text generation
+    if referral_name:
+        overlay_text = (
+            f"Kal tak: ₹{prev_total}\\n"
+            f"+ Aaj ({referral_name}): +₹{today_amt}\\n"
+            f"= Total: ₹{new_total} / ₹{target}"
+        )
+    else:
+        overlay_text = f"Day {day} | Total: ₹{new_total} / ₹{target}"
+
+    # FFmpeg command string to burn text onto the base video
+    # Note: Assumes base.mp4 is inside inputs directory
+    input_video = "inputs/base.mp4"
+    output_video = f"inputs/output_day_{day}.mp4"
+
+    # FFmpeg filter complex for static white-ish text box at bottom
+    # Adjust font/size as per requirement
+    drawtext_filter = (
+        "drawtext=text='"
+        + overlay_text
+        + "':fontcolor=white:fontsize=48:x=(w-text_w)/2:y=h-text_h-100:"
+        "box=1:boxcolor=black@0.6:boxborderw=20"
+    )
+
+    cmd = [
+        "ffmpeg",
+        "-y",
+        "-i",
+        input_video,
+        "-vf",
+        drawtext_filter,
+        "-c:a",
+        "copy",
+        output_video,
+    ]
+
+    print("Running FFmpeg command:", " ".join(cmd))
+    subprocess.run(cmd, check=True)
+    print(f"Video saved to {output_video}")
+
+
+if __name__ == "__main__":
+    render_reel()
