@@ -1,0 +1,61 @@
+name: Render Daily Survivor Journey Reel
+
+on:
+  workflow_dispatch:
+    inputs:
+      day:
+        description: 'Day Number'
+        required: true
+        default: '1'
+      date:
+        description: 'Date'
+        required: true
+        default: '20 DEC 2026'
+      prev_total:
+        description: 'Kal tak ki total kamai'
+        required: true
+        default: '0'
+      referral_name:
+        description: 'Jinhe refer kiya uska naam (optional)'
+        required: false
+        default: ''
+      today:
+        description: 'Aaj ki referral ya extra kamai'
+        required: true
+        default: '0'
+      target:
+        description: 'Target Amount'
+        required: true
+        default: '15000'
+
+jobs:
+  render:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout Code
+        uses: actions/checkout@v3
+
+      - name: Set up Python
+        uses: actions/setup-python@v4
+        with:
+          python-version: '3.10'
+
+      - name: Install FFmpeg
+        run: sudo apt-get update && sudo apt-get install -y ffmpeg
+
+      - name: Run render script
+        env:
+          INPUT_DAY: ${{ github.event.inputs.day }}
+          INPUT_DATE: ${{ github.event.inputs.date }}
+          INPUT_PREV_TOTAL: ${{ github.event.inputs.prev_total }}
+          INPUT_REFERRAL_NAME: ${{ github.event.inputs.referral_name }}
+          INPUT_TODAY: ${{ github.event.inputs.today }}
+          INPUT_TARGET: ${{ github.event.inputs.target }}
+        run: python render_reel.py
+
+      
+      - name: Upload Artifact
+        uses: actions/upload-artifact@v3
+        with:
+          name: day-${{ github.event.inputs.day }}-reel
+          path: inputs/output_day_${{ github.event.inputs.day }}.mp4
